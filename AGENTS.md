@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本仓属于 `next40-20261210`，任务 ID `next40-07-tijian-20261210`。
+本仓属于 `next40-20261210`，任务 ID `next40-07-checkup-reader-20261210`。
 
 ## 必读
 
@@ -10,8 +10,8 @@
 
 ## 工程入口
 
-- CLI：`python -m tijian intake --input examples/tijian-case.json`
-- Web：`uvicorn tijian.iface.web:app`
+- CLI：`python -m checkup_reader intake --input examples/checkup-reader-case.json`
+- Web：`uvicorn checkup_reader.iface.web:app`
 - 测试：`pytest -q`
 - 静态检查：`ruff check .`
 

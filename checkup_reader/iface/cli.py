@@ -1,4 +1,4 @@
-"""Typer command line for tijian."""
+"""Typer command line for checkup_reader."""
 from __future__ import annotations
 
 import json
@@ -8,8 +8,8 @@ from typing import Annotated
 import typer
 from rich.console import Console
 
-from tijian import __version__
-from tijian.domain.engine import CaseValidationError, build_draft, load_case
+from checkup_reader import __version__
+from checkup_reader.domain.engine import CaseValidationError, build_draft, load_case
 
 app = typer.Typer(help="体检解读：C 端体检报告，面向非专业读者")
 console = Console()
@@ -36,8 +36,8 @@ def intake(
 @app.command()
 def doctor() -> None:
     """Report package and sample availability."""
-    sample = Path(__file__).resolve().parents[2] / "examples" / "tijian-case.json"
-    console.print(f"package=tijian version={__version__}")
+    sample = Path(__file__).resolve().parents[2] / "examples" / "checkup-reader-case.json"
+    console.print(f"package=checkup_reader version={__version__}")
     console.print(f"sample={'ok' if sample.exists() else 'missing'} path={sample}")
     if not sample.exists():
         raise typer.Exit(1)

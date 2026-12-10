@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "tijian"
+name = "checkup_reader"
 version = "0.1.0"
 description = "体检解读：C 端体检报告，面向非专业读者"
 readme = "README.md"
@@ -26,10 +26,10 @@ dev = [
 ]
 
 [project.scripts]
-tijian = "tijian.iface.cli:app"
+checkup_reader = "checkup_reader.iface.cli:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["tijian"]
+packages = ["checkup_reader"]
 
 [tool.ruff]
 line-length = 100
@@ -39,4 +39,4 @@ target-version = "py310"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["tijian"]
+known-first-party = ["checkup_reader"]

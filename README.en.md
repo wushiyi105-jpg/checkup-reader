@@ -20,8 +20,8 @@ The model performs semantic judgement, evidence selection, attribution, routing,
 python -m venv .venv
 . .venv/bin/activate
 pip install -e ".[dev]"
-python -m tijian intake --input examples/tijian-case.json --out draft.json
-uvicorn tijian.iface.web:app --reload
+python -m checkup_reader intake --input examples/checkup-reader-case.json --out draft.json
+uvicorn checkup_reader.iface.web:app --reload
 ```
 
 ## Author

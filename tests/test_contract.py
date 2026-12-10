@@ -1,4 +1,4 @@
-"""Stage-A contract tests for tijian."""
+"""Stage-A contract tests for checkup_reader."""
 from __future__ import annotations
 
 import json
@@ -8,12 +8,12 @@ from typing import Any
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from tijian.domain.engine import CaseValidationError, build_draft, canonical_digest
-from tijian.iface.cli import app
-from tijian.iface.web import app as web_app
+from checkup_reader.domain.engine import CaseValidationError, build_draft, canonical_digest
+from checkup_reader.iface.cli import app
+from checkup_reader.iface.web import app as web_app
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLE_PATH = ROOT / "examples" / "tijian-case.json"
+SAMPLE_PATH = ROOT / "examples" / "checkup-reader-case.json"
 runner = CliRunner()
 client = TestClient(web_app)
 
@@ -24,7 +24,7 @@ def sample() -> dict[str, Any]:
 
 def test_sample_is_synthetic_and_complete() -> None:
     case = sample()
-    assert case["case_id"] == "tijian-synthetic-001"
+    assert case["case_id"] == "checkup-reader-synthetic-001"
     assert case["facts"]["synthetic"] is True
     assert case["sources"]
 

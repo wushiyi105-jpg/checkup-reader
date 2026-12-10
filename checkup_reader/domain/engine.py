@@ -1,4 +1,4 @@
-"""Deterministic validation and stage-A draft shell for tijian."""
+"""Deterministic validation and stage-A draft shell for checkup_reader."""
 from __future__ import annotations
 
 import hashlib

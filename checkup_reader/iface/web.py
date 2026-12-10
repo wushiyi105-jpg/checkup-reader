@@ -1,4 +1,4 @@
-"""FastAPI entry point for tijian."""
+"""FastAPI entry point for checkup_reader."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,8 +8,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-from tijian import __version__
-from tijian.domain.engine import CaseValidationError, build_draft
+from checkup_reader import __version__
+from checkup_reader.domain.engine import CaseValidationError, build_draft
 
 app = FastAPI(title="体检解读", version=__version__)
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parents[1] / "templates"))
