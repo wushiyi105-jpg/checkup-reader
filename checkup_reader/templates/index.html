@@ -3,36 +3,485 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>体检解读</title>
+  <title>{{ title }}｜体检报告异常解读</title>
   <style>
-    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-           background: #f5f7fb; color: #172033; }
-    main { max-width: 820px; margin: 0 auto; padding: 48px 20px 64px; }
-    .card { background: #fff; border: 1px solid #dbe2ef; border-radius: 18px;
-            padding: 28px; box-shadow: 0 12px 32px rgba(24, 39, 75, .06); }
-    .tag { display: inline-block; background: #eef4ff; color: #2456b6; border-radius: 999px;
-           padding: 6px 12px; font-size: 13px; }
-    h1 { margin: 16px 0 8px; font-size: 32px; }
-    p { line-height: 1.75; color: #46536a; }
-    code { background: #f2f4f8; padding: 2px 6px; border-radius: 6px; }
-    .grid { display: grid; gap: 14px; margin-top: 24px; }
-    .item { border-top: 1px solid #e8edf5; padding-top: 14px; }
+    :root {
+      --ink: #172033; --muted: #64708a; --line: #e2e8f2; --bg: #f5f7fb;
+      --card: #ffffff; --brand: #1f6feb; --brand-soft: #e8f0ff;
+      --high: #c0392b; --mid: #b7791f; --low: #2f7d5f; --info: #4a5568;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
+    header { background: var(--card); border-bottom: 1px solid var(--line); }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+    .head { display: flex; align-items: baseline; gap: 16px; padding: 18px 0 14px; flex-wrap: wrap; }
+    .head h1 { font-size: 20px; margin: 0; letter-spacing: .3px; }
+    .head .diff { color: var(--muted); font-size: 13px; }
+    .head .ver { margin-left: auto; color: var(--muted); font-size: 12px; }
+    nav.tabs { display: flex; gap: 4px; padding-bottom: 0; }
+    nav.tabs button { border: 1px solid transparent; border-bottom: none; background: none;
+      padding: 10px 16px; font-size: 14px; color: var(--muted); cursor: pointer;
+      border-radius: 8px 8px 0 0; }
+    nav.tabs button[aria-selected="true"] { background: var(--bg); color: var(--ink);
+      font-weight: 600; border-color: var(--line); }
+    main { padding: 22px 0 60px; }
+    section.page { display: none; }
+    section.page.active { display: block; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+      padding: 18px 20px; margin-bottom: 16px; }
+    .card h2 { font-size: 15px; margin: 0 0 12px; }
+    .card h3 { font-size: 13px; margin: 16px 0 8px; color: var(--muted); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    textarea { width: 100%; min-height: 220px; border: 1px solid var(--line); border-radius: 8px;
+      padding: 12px; font: 12px/1.6 ui-monospace, Consolas, monospace; resize: vertical; }
+    button.act { border: 1px solid var(--brand); background: var(--brand); color: #fff;
+      border-radius: 8px; padding: 9px 16px; font-size: 13px; cursor: pointer; }
+    button.act.ghost { background: #fff; color: var(--brand); }
+    button.act:disabled { opacity: .5; cursor: not-allowed; }
+    .hint { color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .msg { margin-top: 10px; font-size: 13px; min-height: 18px; }
+    .msg.err { color: var(--high); }
+    .msg.ok { color: var(--low); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line);
+      vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; }
+    .tag.high { background: #fdecea; color: var(--high); }
+    .tag.medium { background: #fdf3e2; color: var(--mid); }
+    .tag.low { background: #e9f6f0; color: var(--low); }
+    .tag.info { background: #eef1f6; color: var(--info); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+    .kpi { background: var(--brand-soft); border-radius: 10px; padding: 10px 12px; }
+    .kpi b { display: block; font-size: 20px; }
+    .kpi span { font-size: 12px; color: var(--muted); }
+    .qitem { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .qitem .meta { display: flex; gap: 8px; align-items: center; font-size: 12px;
+      color: var(--muted); margin-bottom: 6px; flex-wrap: wrap; }
+    .qitem textarea { min-height: 56px; font: 13px/1.6 inherit; }
+    .qitem .why { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .plain { border-left: 3px solid var(--brand); padding: 6px 0 6px 12px; margin-bottom: 12px; }
+    .plain b { font-size: 13px; }
+    .plain p { margin: 4px 0 0; font-size: 13px; line-height: 1.7; }
+    .sha { font: 11px/1.7 ui-monospace, Consolas, monospace; color: var(--muted); word-break: break-all; }
+    .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+    ul.flat { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.8; }
+    .dl { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .dl a { font-size: 13px; color: var(--brand); text-decoration: none;
+      border: 1px solid var(--brand); padding: 8px 14px; border-radius: 8px; }
   </style>
 </head>
 <body>
-<main>
-  <section class="card">
-    <span class="tag">A · 原创骨架，模型路径待实现</span>
-    <h1>体检解读</h1>
-    <p>C 端体检报告，面向非专业读者。</p>
-    <div class="grid">
-      <div class="item"><strong>核心模型任务</strong><p>结合报告上下文解释异常组合并生成用户可编辑的问诊问题</p></div>
-      <div class="item"><strong>正式产物</strong><p>异常解读与就诊问题单</p></div>
-      <div class="item"><strong>当前接口</strong>
-        <p><code>POST /intake</code> 输入案例 JSON，返回 <code>model_pending</code> 草稿；
-        CLI 使用 <code>python -m checkup_reader intake</code>。</p></div>
+<header>
+  <div class="wrap">
+    <div class="head">
+      <h1>{{ title }}</h1>
+      <span class="diff">{{ difference }}</span>
+      <span class="ver">v{{ version }}</span>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="p1">1 · 报告与硬事实</button>
+      <button role="tab" aria-selected="false" data-tab="p2">2 · 白话解读与问题单</button>
+      <button role="tab" aria-selected="false" data-tab="p3">3 · 确认与导出</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="page active" id="p1">
+    <div class="card">
+      <h2>录入体检报告</h2>
+      <p class="hint">
+        粘贴结构化报告 JSON，或直接载入合成样例。程序先按报告标注的参考区间逐项判读、
+        计算偏离幅度与分档、聚类异常项并命中组合线索；这一步不调用模型，也不下诊断。
+      </p>
+      <textarea id="caseInput" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="act ghost" id="btnSample">载入合成样例</button>
+        <button class="act" id="btnIntake">按参考区间判读</button>
+        <span class="hint" id="intakeState">尚未判读</span>
+      </div>
+      <div class="msg" id="intakeMsg"></div>
+    </div>
+
+    <div class="card" id="factsCard" style="display:none">
+      <h2>硬事实（程序计算，模型不可改写）</h2>
+      <div class="kpis" id="kpis"></div>
+      <h3>异常项</h3>
+      <table id="abnormalTable"><thead><tr>
+        <th>项目</th><th>类别</th><th>结果</th><th>参考区间</th><th>偏离</th><th>分档</th>
+      </tr></thead><tbody></tbody></table>
+      <h3>无法判读</h3>
+      <ul class="flat" id="unreadableList"></ul>
+      <h3>异常组合线索</h3>
+      <table id="patternTable"><thead><tr>
+        <th>组合</th><th>命中项</th><th>命中数</th><th>分档</th>
+      </tr></thead><tbody></tbody></table>
+      <h3>就诊时值得一并说明</h3>
+      <ul class="flat" id="flagList"></ul>
+      <h3>摘要</h3>
+      <p class="sha" id="factsSha"></p>
+    </div>
+  </section>
+
+  <section class="page" id="p2">
+    <div class="card">
+      <h2>模型解读</h2>
+      <p class="hint">
+        模型只做三件事：把每个异常项讲成白话、解释每组异常为什么要一起看、生成能拿去问医生的问题。
+        它不能改数值和分档，不能下诊断，也不能给用药或治疗建议；输出不满足这些规则会直接失败。
+      </p>
+      <div class="row">
+        <button class="act" id="btnReview" disabled>让模型解读</button>
+        <span class="hint" id="modelState">模型状态检查中…</span>
+      </div>
+      <div class="msg" id="reviewMsg"></div>
+    </div>
+
+    <div class="card" id="summaryCard" style="display:none">
+      <h2>总述</h2>
+      <p id="summaryText" style="font-size:13px;line-height:1.8;margin:0"></p>
+    </div>
+
+    <div class="card" id="plainCard" style="display:none">
+      <h2>逐项白话解读</h2>
+      <div id="plainList"></div>
+    </div>
+
+    <div class="card" id="comboCard" style="display:none">
+      <h2>异常组合说明</h2>
+      <div id="comboList"></div>
+    </div>
+
+    <div class="card" id="questionCard" style="display:none">
+      <h2>就诊问题单（可编辑）</h2>
+      <p class="hint">可以直接改写问题文本，改成你自己的说法；提交时只把改动过的条目送去校验。</p>
+      <div id="questionList"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="act" id="btnConfirm">确认并保存</button>
+        <span class="hint" id="editState">未修改</span>
+      </div>
+      <div class="msg" id="confirmMsg"></div>
+    </div>
+  </section>
+
+  <section class="page" id="p3">
+    <div class="card" id="recordCard" style="display:none">
+      <h2>已确认的问题单</h2>
+      <p class="sha" id="recordMeta"></p>
+      <p class="sha" id="recordSha"></p>
+      <div class="dl" id="recordLinks"></div>
+    </div>
+    <div class="card">
+      <h2>程序与模型分工</h2>
+      <ul class="flat">
+        <li>程序：参考区间判读、偏离幅度与分档、异常聚类、组合线索、上下文档提示、数据缺口。</li>
+        <li>模型：逐项白话、组合说明与建议科室、就诊问题单。</li>
+        <li>门禁：项覆盖、分档不得下调、组合全覆盖、问题挂靠已命中项、重点项覆盖、
+          数字逐字回溯、诊断断言/治疗建议/恐吓表述拦截。</li>
+        <li>确认：重算硬事实并核对三段摘要；用户改写后的问题要重新通过同一套校验。</li>
+      </ul>
+      <h3>边界</h3>
+      <p class="hint">
+        本工具只做体检数值的偏离描述与就诊问题整理，不构成诊断，不替代医生面诊，
+        也不提供治疗或用药建议。参考区间以报告标注的来源版本为准；合成样例不来自任何真实机构。
+      </p>
     </div>
   </section>
 </main>
+
+<script>
+(function () {
+  const state = { case: null, draft: null, bundle: null, record: null, edits: {} };
+
+  const $ = (id) => document.getElementById(id);
+  const bandLabel = { normal: "参考区间内", mild: "轻度偏离", moderate: "中度偏离",
+                      marked: "明显偏离", unreadable: "无法判读" };
+  const levelOf = { mild: "low", moderate: "medium", marked: "high" };
+  const statusLabel = { high: "偏高", low: "偏低", normal: "区间内" };
+
+  function msg(el, text, kind) {
+    el.textContent = text || "";
+    el.className = "msg" + (kind ? " " + kind : "");
+  }
+
+  function switchTab(id) {
+    document.querySelectorAll("nav.tabs button").forEach(function (btn) {
+      btn.setAttribute("aria-selected", btn.dataset.tab === id ? "true" : "false");
+    });
+    document.querySelectorAll("section.page").forEach(function (page) {
+      page.classList.toggle("active", page.id === id);
+    });
+  }
+
+  document.querySelectorAll("nav.tabs button").forEach(function (btn) {
+    btn.addEventListener("click", function () { switchTab(btn.dataset.tab); });
+  });
+
+  async function postJSON(url, body) {
+    const resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body) });
+    const data = await resp.json().catch(function () { return {}; });
+    if (!resp.ok) {
+      throw new Error(data.detail || ("HTTP " + resp.status));
+    }
+    return data;
+  }
+
+  async function getJSON(url) {
+    const resp = await fetch(url);
+    const data = await resp.json().catch(function () { return {}; });
+    if (!resp.ok) { throw new Error(data.detail || ("HTTP " + resp.status)); }
+    return data;
+  }
+
+  $("btnSample").addEventListener("click", async function () {
+    try {
+      const sample = await getJSON("/api/sample");
+      $("caseInput").value = JSON.stringify(sample, null, 2);
+      msg($("intakeMsg"), "已载入合成样例。", "ok");
+    } catch (err) { msg($("intakeMsg"), "载入失败：" + err.message, "err"); }
+  });
+
+  function renderFacts(draft) {
+    const facts = draft.hard_facts;
+    const counts = facts.counts;
+    $("kpis").innerHTML = [
+      ["可判读", counts.items_readable], ["异常", counts.items_abnormal],
+      ["组合", counts.patterns_hit], ["无法判读", counts.items_unreadable],
+      ["候选", draft.stats.candidates]
+    ].map(function (pair) {
+      return '<div class="kpi"><b>' + pair[1] + '</b><span>' + pair[0] + '</span></div>';
+    }).join("");
+
+    const tbody = $("abnormalTable").querySelector("tbody");
+    tbody.innerHTML = "";
+    facts.items.filter(function (item) {
+      return item.status === "high" || item.status === "low";
+    }).forEach(function (item) {
+      const ref = (item.ref_low === null || item.ref_high === null)
+        ? "未标注" : item.ref_low + "–" + item.ref_high + " " + item.unit;
+      const dev = (item.status === "high" ? "↑ " : "↓ ") + item.deviation_pct + "%";
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + item.name + "</td><td>" + item.category + "</td><td>" +
+        item.value + " " + item.unit + " " + statusLabel[item.status] + "</td><td>" + ref +
+        "</td><td>" + dev + '</td><td><span class="tag ' + levelOf[item.band] + '">' +
+        bandLabel[item.band] + "</span></td>";
+      tbody.appendChild(tr);
+    });
+
+    const ul = $("unreadableList");
+    ul.innerHTML = "";
+    if (!facts.unreadable.length) {
+      const li = document.createElement("li");
+      li.textContent = "无";
+      ul.appendChild(li);
+    }
+    facts.unreadable.forEach(function (entry) {
+      const li = document.createElement("li");
+      li.textContent = entry.name + "（" + entry.item_id + "）：" + entry.reason;
+      ul.appendChild(li);
+    });
+
+    const pbody = $("patternTable").querySelector("tbody");
+    pbody.innerHTML = "";
+    if (!facts.patterns.length) {
+      pbody.innerHTML = '<tr><td colspan="4">未命中预设组合线索</td></tr>';
+    }
+    facts.patterns.forEach(function (pattern) {
+      const tr = document.createElement("tr");
+      const names = pattern.matched_items.map(function (m) { return m.name; }).join("、");
+      tr.innerHTML = "<td>" + pattern.name + "</td><td>" + names + "</td><td>" +
+        pattern.match_count + '</td><td><span class="tag ' + levelOf[pattern.band] + '">' +
+        bandLabel[pattern.band] + "</span></td>";
+      pbody.appendChild(tr);
+    });
+
+    const flags = $("flagList");
+    flags.innerHTML = "";
+    if (!facts.context_flags.length) {
+      const li = document.createElement("li");
+      li.textContent = "无";
+      flags.appendChild(li);
+    }
+    facts.context_flags.forEach(function (flag) {
+      const li = document.createElement("li");
+      li.textContent = flag.text;
+      flags.appendChild(li);
+    });
+
+    $("factsSha").textContent = "输入 " + draft.input_sha256.slice(0, 16) +
+      "｜硬事实 " + draft.hard_facts_sha256.slice(0, 16) +
+      "｜参考区间来源 " + facts.source_refs.map(function (s) {
+        return s.name + " " + s.version;
+      }).join("；");
+    $("factsCard").style.display = "block";
+  }
+
+  $("btnIntake").addEventListener("click", async function () {
+    let payload;
+    try {
+      payload = JSON.parse($("caseInput").value);
+    } catch (err) {
+      msg($("intakeMsg"), "JSON 解析失败：" + err.message, "err");
+      return;
+    }
+    try {
+      const draft = await postJSON("/api/intake", payload);
+      state.case = payload;
+      state.draft = draft;
+      state.bundle = null;
+      state.record = null;
+      state.edits = {};
+      renderFacts(draft);
+      $("btnReview").disabled = false;
+      $("intakeState").textContent = "判读完成，可以进入第 2 步";
+      msg($("intakeMsg"), "判读完成：异常 " + draft.hard_facts.counts.items_abnormal +
+        " 项，命中组合 " + draft.hard_facts.counts.patterns_hit + " 组。", "ok");
+      switchTab("p1");
+    } catch (err) {
+      msg($("intakeMsg"), "判读失败：" + err.message, "err");
+    }
+  });
+
+  function renderReview(bundle) {
+    const review = bundle.review;
+    $("summaryText").textContent = review.summary;
+    $("summaryCard").style.display = "block";
+
+    const plain = $("plainList");
+    plain.innerHTML = "";
+    const itemMap = {};
+    bundle.draft.hard_facts.items.forEach(function (item) { itemMap[item.item_id] = item; });
+    review.plain_language.forEach(function (entry) {
+      const item = itemMap[entry.item_id];
+      const div = document.createElement("div");
+      div.className = "plain";
+      const head = document.createElement("b");
+      head.textContent = (item ? item.name : entry.item_id) + "（" +
+        (item ? statusLabel[item.status] : "") + " · " +
+        bandLabel[entry.deviation_band] + "）";
+      const p = document.createElement("p");
+      p.textContent = entry.meaning;
+      div.appendChild(head);
+      div.appendChild(p);
+      plain.appendChild(div);
+    });
+    $("plainCard").style.display = "block";
+
+    const combo = $("comboList");
+    combo.innerHTML = "";
+    review.combination_notes.forEach(function (entry) {
+      const div = document.createElement("div");
+      div.className = "plain";
+      const head = document.createElement("b");
+      head.textContent = entry.pattern_id + " · " + bandLabel[entry.deviation_band] +
+        " → " + entry.suggested_department;
+      const p = document.createElement("p");
+      p.textContent = entry.explanation;
+      div.appendChild(head);
+      div.appendChild(p);
+      combo.appendChild(div);
+    });
+    $("comboCard").style.display = "block";
+
+    const list = $("questionList");
+    list.innerHTML = "";
+    review.questions.forEach(function (q) {
+      const wrap = document.createElement("div");
+      wrap.className = "qitem";
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = q.question_id + "｜第 " + q.priority + " 优先｜" +
+        q.ask_department + "｜对应 " + q.topic_id;
+      const area = document.createElement("textarea");
+      area.value = q.question_text;
+      area.dataset.qid = q.question_id;
+      area.dataset.original = q.question_text;
+      area.addEventListener("input", function () {
+        if (area.value.trim() === area.dataset.original.trim()) {
+          delete state.edits[q.question_id];
+        } else {
+          state.edits[q.question_id] = area.value;
+        }
+        const keys = Object.keys(state.edits);
+        $("editState").textContent = keys.length ? "已修改 " + keys.length + " 条" : "未修改";
+      });
+      const why = document.createElement("div");
+      why.className = "why";
+      why.textContent = "为什么问：" + q.why_ask;
+      wrap.appendChild(meta);
+      wrap.appendChild(area);
+      wrap.appendChild(why);
+      list.appendChild(wrap);
+    });
+    $("questionCard").style.display = "block";
+  }
+
+  $("btnReview").addEventListener("click", async function () {
+    if (!state.case) { msg($("reviewMsg"), "请先在第 1 步完成判读。", "err"); return; }
+    $("btnReview").disabled = true;
+    msg($("reviewMsg"), "模型解读中，请稍候…");
+    try {
+      const bundle = await postJSON("/api/review", state.case);
+      state.bundle = bundle;
+      state.edits = {};
+      $("editState").textContent = "未修改";
+      renderReview(bundle);
+      msg($("reviewMsg"), "解读完成：问题 " + bundle.review.questions.length +
+        " 条，模型 " + bundle.model_run.model + "，" + bundle.model_run.elapsed_ms + " ms。", "ok");
+      switchTab("p2");
+    } catch (err) {
+      msg($("reviewMsg"), "解读失败：" + err.message, "err");
+    } finally {
+      $("btnReview").disabled = false;
+    }
+  });
+
+  $("btnConfirm").addEventListener("click", async function () {
+    if (!state.bundle) { msg($("confirmMsg"), "没有待确认的解读。", "err"); return; }
+    $("btnConfirm").disabled = true;
+    try {
+      const record = await postJSON("/api/confirm", { bundle: state.bundle,
+        question_edits: state.edits });
+      state.record = record;
+      msg($("confirmMsg"), "已保存：" + record.review_id, "ok");
+      $("recordMeta").textContent = record.title + "｜报告日期 " + record.report_date +
+        "｜问题 " + record.review.questions.length + " 条｜用户编辑 " +
+        (record.edited ? record.edited_question_ids.join("、") : "无");
+      $("recordSha").textContent = "输入 " + record.input_sha256.slice(0, 16) +
+        "｜硬事实 " + record.hard_facts_sha256.slice(0, 16) +
+        "｜模型输出 " + record.model_output_sha256.slice(0, 16) +
+        "｜确认版本 " + record.final_output_sha256.slice(0, 16);
+      const links = $("recordLinks");
+      links.innerHTML = "";
+      [["导出 JSON", "export.json"], ["导出 Markdown", "export.md"]].forEach(function (pair) {
+        const a = document.createElement("a");
+        a.href = "/api/reviews/" + record.review_id + "/" + pair[1];
+        a.textContent = pair[0];
+        links.appendChild(a);
+      });
+      $("recordCard").style.display = "block";
+      switchTab("p3");
+    } catch (err) {
+      msg($("confirmMsg"), "保存失败：" + err.message, "err");
+    } finally {
+      $("btnConfirm").disabled = false;
+    }
+  });
+
+  (async function boot() {
+    try {
+      const status = await getJSON("/api/model-status");
+      $("modelState").textContent = status.configured
+        ? "模型已配置：" + status.model + "（" + status.host + "）"
+        : "模型未配置：" + status.reason;
+    } catch (err) {
+      $("modelState").textContent = "模型状态未知：" + err.message;
+    }
+  })();
+})();
+</script>
 </body>
 </html>

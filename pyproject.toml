@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "checkup_reader"
-version = "0.1.0"
-description = "体检解读：C 端体检报告，面向非专业读者"
+version = "0.2.0"
+description = "体检解读：按参考区间判读异常、白话解释并生成可编辑的就诊问题单"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -30,6 +30,13 @@ checkup_reader = "checkup_reader.iface.cli:app"
 
 [tool.hatch.build.targets.wheel]
 packages = ["checkup_reader"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"examples" = "examples"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100

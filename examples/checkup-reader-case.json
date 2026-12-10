@@ -1,39 +1,238 @@
 {
   "case_id": "checkup-reader-synthetic-001",
-  "title": "体检解读",
-  "context": "合成输入，仅用于建仓与契约测试；正式任务须替换为真实授权数据并标注来源版本。",
-  "facts": {
-    "synthetic": true,
-    "scenario": "合成样例：体检解读；仅用于建仓与契约测试，不代表真实业务记录",
-    "record_id": "SYN-MED-001",
-    "diagnoses": [
-      {
-        "code": "I10",
-        "text": "合成诊断"
-      }
-    ],
-    "medications": [
-      {
-        "name": "合成药品A",
-        "dose": "5mg"
-      }
-    ],
-    "lab_results": [
-      {
-        "item": "合成指标",
-        "value": 7.2,
-        "unit": "mmol/L"
-      }
-    ]
+  "title": "2026 年度体检报告异常解读",
+  "report_date": "2026-11-20",
+  "synthetic": true,
+  "context": "合成样例：虚构受检者与虚构参考区间库，仅用于建仓、契约测试与合成模型证据；不代表任何真实体检机构的标准或真实个人数据。",
+  "patient": {
+    "age_years": 43,
+    "sex": "female",
+    "height_cm": 162,
+    "weight_kg": 58,
+    "pregnancy": false,
+    "smoking": "never",
+    "alcohol": "occasional",
+    "known_conditions": ["高血压", "甲状腺结节"],
+    "family_history": ["糖尿病"],
+    "current_symptoms": ["近两周容易疲劳", "偶尔心慌"],
+    "medications": ["左甲状腺素 50µg/日", "氨氯地平 5mg/日"]
   },
-  "sources": [
+  "items": [
     {
-      "name": "体检解读合成样例",
-      "version": "2026-12-10",
-      "note": "synthetic fixture"
+      "item_id": "L01",
+      "name": "总胆固醇",
+      "category": "血脂",
+      "value": 6.42,
+      "unit": "mmol/L",
+      "ref_low": 2.8,
+      "ref_high": 5.2
+    },
+    {
+      "item_id": "L02",
+      "name": "低密度脂蛋白胆固醇",
+      "category": "血脂",
+      "value": 4.35,
+      "unit": "mmol/L",
+      "ref_low": 1.9,
+      "ref_high": 3.4
+    },
+    {
+      "item_id": "L03",
+      "name": "高密度脂蛋白胆固醇",
+      "category": "血脂",
+      "value": 1.22,
+      "unit": "mmol/L",
+      "ref_low": 1.0,
+      "ref_high": 1.9
+    },
+    {
+      "item_id": "L04",
+      "name": "甘油三酯",
+      "category": "血脂",
+      "value": 1.42,
+      "unit": "mmol/L",
+      "ref_low": 0.45,
+      "ref_high": 1.7
+    },
+    {
+      "item_id": "L05",
+      "name": "丙氨酸氨基转移酶",
+      "category": "肝功能",
+      "value": 58,
+      "unit": "U/L",
+      "ref_low": 7,
+      "ref_high": 40
+    },
+    {
+      "item_id": "L06",
+      "name": "天冬氨酸氨基转移酶",
+      "category": "肝功能",
+      "value": 41,
+      "unit": "U/L",
+      "ref_low": 13,
+      "ref_high": 35
+    },
+    {
+      "item_id": "L07",
+      "name": "γ-谷氨酰转移酶",
+      "category": "肝功能",
+      "value": 32,
+      "unit": "U/L",
+      "ref_low": 7,
+      "ref_high": 45
+    },
+    {
+      "item_id": "L08",
+      "name": "空腹血糖",
+      "category": "血糖",
+      "value": 6.35,
+      "unit": "mmol/L",
+      "ref_low": 3.9,
+      "ref_high": 6.1
+    },
+    {
+      "item_id": "L09",
+      "name": "糖化血红蛋白",
+      "category": "血糖",
+      "value": 6.1,
+      "unit": "%",
+      "ref_low": 4.0,
+      "ref_high": 6.0
+    },
+    {
+      "item_id": "L10",
+      "name": "血尿酸",
+      "category": "肾功能",
+      "value": 468,
+      "unit": "µmol/L",
+      "ref_low": 155,
+      "ref_high": 357
+    },
+    {
+      "item_id": "L11",
+      "name": "肌酐",
+      "category": "肾功能",
+      "value": 78,
+      "unit": "µmol/L",
+      "ref_low": 44,
+      "ref_high": 97
+    },
+    {
+      "item_id": "L12",
+      "name": "估算肾小球滤过率",
+      "category": "肾功能",
+      "value": 88,
+      "unit": "mL/min/1.73m²",
+      "ref_low": 90,
+      "ref_high": 120
+    },
+    {
+      "item_id": "L13",
+      "name": "血红蛋白",
+      "category": "血常规",
+      "value": 108,
+      "unit": "g/L",
+      "ref_low": 115,
+      "ref_high": 150
+    },
+    {
+      "item_id": "L14",
+      "name": "平均红细胞体积",
+      "category": "血常规",
+      "value": 88.0,
+      "unit": "fL",
+      "ref_low": 82,
+      "ref_high": 100
+    },
+    {
+      "item_id": "L15",
+      "name": "铁蛋白",
+      "category": "血常规",
+      "value": 12,
+      "unit": "ng/mL",
+      "ref_low": 13,
+      "ref_high": 150
+    },
+    {
+      "item_id": "L16",
+      "name": "白细胞计数",
+      "category": "血常规",
+      "value": 6.2,
+      "unit": "×10^9/L",
+      "ref_low": 3.5,
+      "ref_high": 9.5
+    },
+    {
+      "item_id": "L17",
+      "name": "促甲状腺激素",
+      "category": "甲状腺功能",
+      "value": 5.8,
+      "unit": "mIU/L",
+      "ref_low": 0.27,
+      "ref_high": 4.2
+    },
+    {
+      "item_id": "L18",
+      "name": "游离甲状腺素",
+      "category": "甲状腺功能",
+      "value": 11.2,
+      "unit": "pmol/L",
+      "ref_low": 12.0,
+      "ref_high": 22.0
+    },
+    {
+      "item_id": "L19",
+      "name": "尿微量白蛋白",
+      "category": "尿常规",
+      "value": 22,
+      "unit": "mg/L",
+      "ref_low": 0,
+      "ref_high": 30
+    },
+    {
+      "item_id": "L20",
+      "name": "颈动脉内中膜厚度",
+      "category": "影像",
+      "value": 0.9,
+      "unit": "mm",
+      "ref_low": 0,
+      "ref_high": 1.0
+    },
+    {
+      "item_id": "L21",
+      "name": "收缩压",
+      "category": "其他",
+      "value": 132,
+      "unit": "mmHg",
+      "ref_low": 90,
+      "ref_high": 139
+    },
+    {
+      "item_id": "L22",
+      "name": "舒张压",
+      "category": "其他",
+      "value": 86,
+      "unit": "mmHg",
+      "ref_low": 60,
+      "ref_high": 89
+    },
+    {
+      "item_id": "L23",
+      "name": "25-羟维生素D",
+      "category": "其他",
+      "value": 18,
+      "unit": "ng/mL",
+      "ref_low": null,
+      "ref_high": null,
+      "ref_text": "该机构未给出定量参考区间"
     }
   ],
-  "user_preferences": [
-    "待阶段 B 由用户输入补充"
+  "sources": [
+    {
+      "name": "合成参考区间示例库",
+      "version": "2026.12-synthetic",
+      "effective_from": "2026-12-01",
+      "note": "虚构参考区间，仅用于合成测试"
+    }
   ]
 }
