@@ -65,7 +65,7 @@ def test_summary_with_dismiss_word(sample_case: dict[str, Any]) -> None:
 def test_plain_language_missing_item(sample_case: dict[str, Any]) -> None:
     draft = build_draft(sample_case)
     broken = make_broken(draft, lambda review: review["plain_language"].pop())
-    with pytest.raises(ModelOutputError, match="应有 12 条"):
+    with pytest.raises(ModelOutputError, match="应为 12 条"):
         validate_model_output(broken, draft)
 
 
@@ -204,7 +204,7 @@ def test_question_without_question_mark(sample_case: dict[str, Any]) -> None:
     draft = build_draft(sample_case)
 
     def mutate(review: dict[str, Any]) -> None:
-        review["questions"][0]["question_text"] = "这项需要复查"
+        review["questions"][0]["question_text"] = "这项指标需要复查一下"
 
     with pytest.raises(ModelOutputError, match="必须是问句"):
         validate_model_output(make_broken(draft, mutate), draft)

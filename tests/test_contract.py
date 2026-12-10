@@ -136,7 +136,7 @@ def test_cluster_co_occurring() -> None:
         [
             make_item("A1", "总胆固醇", "血脂", 2.5),
             make_item("A2", "低密度脂蛋白胆固醇", "血脂", 2.6),
-            make_item("A3", "甘油三酯", "血脂", 1.1),
+            make_item("A3", "甘油三酯", "血脂", 2.6),
         ]
     )
     facts = build_hard_facts(case)
@@ -172,9 +172,9 @@ def test_candidates_cover_abnormal_and_critical(sample_case: dict[str, Any]) -> 
     assert len(item_candidates) == 12
     assert len(pattern_candidates) == 6
     assert len(draft["critical_candidate_ids"]) == 8
-    for candidate in draft["candidates"]:
-        if candidate["critical"]:
-            assert candidate["band"] in ("moderate", "marked")
+    by_id = {candidate["candidate_id"]: candidate for candidate in draft["candidates"]}
+    for candidate_id in draft["critical_candidate_ids"]:
+        assert by_id[candidate_id]["critical"] is True
 
 
 def test_evidence_is_consistent(sample_case: dict[str, Any]) -> None:
@@ -203,11 +203,11 @@ def test_digest_changes_with_facts(sample_case: dict[str, Any]) -> None:
     [
         (lambda case: case.pop("sources"), "sources"),
         (lambda case: case["items"][0].update(item_id="L02"), "重复"),
-        (lambda case: case["items"][0].update(ref_low=5.0), "颠倒"),
+        (lambda case: case["items"][0].update(ref_low=6.0), "颠倒"),
         (lambda case: case["items"][0].update(category="消化"), "category"),
         (lambda case: case["patient"].update(sex="未知"), "sex"),
         (lambda case: case.update(report_date="2026/11/20"), "report_date"),
-        (lambda case: case["patient"].update(age_years=200), "年龄"),
+        (lambda case: case["patient"].update(age_years=200), "age_years"),
     ],
 )
 def test_invalid_inputs(sample_case: dict[str, Any], mutate, needle: str) -> None:

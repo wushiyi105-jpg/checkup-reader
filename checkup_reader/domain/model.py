@@ -121,11 +121,21 @@ def _collect_numbers(value: Any, bucket: set[str]) -> None:
 
 
 def allowed_numbers(draft: dict[str, Any]) -> set[str]:
+    """只允许业务事实中的数字；摘要与统计字段不得成为数字白名单。"""
     bucket: set[str] = set()
-    _collect_numbers(draft["hard_facts"], bucket)
+    facts = {
+        key: value
+        for key, value in draft["hard_facts"].items()
+        if not key.endswith("sha256") and key != "source_refs"
+    }
+    _collect_numbers(facts, bucket)
     _collect_numbers(draft["candidates"], bucket)
     _collect_numbers(draft["evidence"], bucket)
-    _collect_numbers(draft["stats"], bucket)
+    for source in draft["source_refs"]:
+        _collect_numbers(source["name"], bucket)
+        _collect_numbers(source["version"], bucket)
+        if source.get("effective_from"):
+            _collect_numbers(source["effective_from"], bucket)
     return bucket
 
 

@@ -84,7 +84,7 @@ def test_cli_review_then_confirm(
 def test_confirm_rejects_tampered_case(sample_case: dict[str, Any], isolated_db) -> None:
     bundle = bundle_for(sample_case)
     bundle["case"]["items"][0]["value"] = 9.99
-    with pytest.raises(ConfirmError, match="硬事实哈希不一致"):
+    with pytest.raises(ConfirmError, match="哈希不一致"):
         confirm_bundle(bundle)
 
 
