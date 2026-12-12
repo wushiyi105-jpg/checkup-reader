@@ -319,6 +319,143 @@ def validate_model_output(output: Any, draft: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+PLANNER_SYSTEM = (
+    "你是体检报告解读助手的规划器。每一轮只能输出一个 JSON 决策："
+    '{"action":"tool","tool":"工具名","args":{...},"reason":"为什么查"} 或 '
+    '{"action":"final","output":{...},"reason":"为什么可以收口"}。'
+    "只读工具返回的是程序已算好的硬事实、候选、证据或来源，不得改写、不得新增候选、不得下调分档。"
+    "最多 5 轮；给出 final 之前必须至少成功调用一次工具；工具返回错误时改查其他工具。"
+    "final 的 output 必须严格符合：summary（30-300 字）、plain_language（每个异常项一条，"
+    "deviation_band 等于该候选 band_base）、combination_notes（每个命中组合一条，"
+    "deviation_band 等于组合 band，suggested_department 在该组合 allowed_departments 内）、"
+    "questions（6-10 条，topic_id 只能挂在已命中项或组合上，priority 从 1 连续升序）。"
+    "禁止诊断、治疗用药建议、恐吓词与“没问题”式否定；所有数字逐字来自事实。只输出 JSON。"
+)
+
+
+def _endpoint(base_url: str) -> str:
+    base = base_url.rstrip("/")
+    return base if base.endswith("/chat/completions") else f"{base}/chat/completions"
+
+
+def chat_json(
+    messages: list[dict[str, str]],
+    *,
+    config: dict[str, str] | None = None,
+    retries: int = 0,
+) -> dict[str, Any]:
+    """One JSON chat call; planner and probe share it."""
+    config = config or model_config()
+    payload = {
+        "model": config["model"],
+        "messages": messages,
+        "temperature": 0,
+        "response_format": {"type": "json_object"},
+    }
+    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    headers = {"Content-Type": "application/json"}
+    if config["api_key"]:
+        headers["Authorization"] = f"Bearer {config['api_key']}"
+    endpoint = _endpoint(config["base_url"])
+    attempts = retries + 1
+    for attempt in range(attempts):
+        request = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=float(config["timeout"])) as response:
+                raw = response.read()
+            break
+        except urllib.error.HTTPError as exc:
+            raise ModelCallError(f"模型接口返回 HTTP 错误：{exc.code}") from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            if attempt + 1 >= attempts:
+                raise ModelCallError(f"模型接口网络错误：{exc}") from exc
+            time.sleep(0.5 * (attempt + 1))
+    try:
+        envelope = json.loads(raw.decode("utf-8"))
+        content = envelope["choices"][0]["message"]["content"]
+    except (json.JSONDecodeError, KeyError, IndexError, TypeError) as exc:
+        raise ModelCallError("模型响应外壳不合法") from exc
+    if not isinstance(content, str):
+        raise ModelCallError("模型消息体必须是 JSON 字符串")
+    try:
+        parsed = json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise ModelOutputError(f"模型输出不是合法 JSON：{exc}") from exc
+    if not isinstance(parsed, dict):
+        raise ModelOutputError("模型输出必须是 JSON 对象")
+    return parsed
+
+
+def probe_model() -> dict[str, Any]:
+    config = model_config()
+    started = time.monotonic()
+    try:
+        chat_json(
+            [{"role": "user", "content": "只回复 {\"status\":\"ok\"} 的 JSON。"}],
+            config=config,
+        )
+    except (ModelCallError, ModelOutputError) as exc:
+        return {"status": "failed", "detail": str(exc), "model": config["model"]}
+    return {
+        "status": "ok",
+        "model": config["model"],
+        "host": urlparse(config["base_url"]).netloc,
+        "elapsed_ms": int((time.monotonic() - started) * 1000),
+    }
+
+
+def _trace_view(trace: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    view = []
+    for item in trace[-4:]:
+        observation = item.get("observation")
+        if isinstance(observation, dict):
+            text = json.dumps(observation, ensure_ascii=False, separators=(",", ":"))
+            if len(text) > 1600:
+                observation = {"truncated": text[:1600]}
+        view.append(
+            {
+                "step": item.get("step"),
+                "action": item.get("action"),
+                "tool": item.get("tool"),
+                "args": item.get("args"),
+                "reason": item.get("reason"),
+                "ok": item.get("ok"),
+                "error": item.get("error"),
+                "observation": observation,
+                "observation_sha256": item.get("observation_sha256"),
+            }
+        )
+    return view
+
+
+def planner_messages(draft: dict[str, Any], state: dict[str, Any]) -> list[dict[str, str]]:
+    payload = {
+        "task": draft["model_task"],
+        "artifact_kind": draft["artifact_kind"],
+        "counts": draft["hard_facts"]["counts"],
+        "abnormal_items": draft["hard_facts"]["abnormal_items"],
+        "patterns": [
+            {
+                "pattern_id": p["pattern_id"],
+                "name": p["name"],
+                "band": p["band"],
+                "allowed_departments": p["allowed_departments"],
+            }
+            for p in draft["hard_facts"]["patterns"]
+        ],
+        "candidates": draft["candidates"],
+        "critical_candidate_ids": draft["critical_candidate_ids"],
+        "step": state["step"],
+        "tools": state["tools"],
+        "trace": _trace_view(state["trace"]),
+        "departments": list(DEPARTMENTS),
+    }
+    return [
+        {"role": "system", "content": PLANNER_SYSTEM},
+        {"role": "user", "content": json.dumps(payload, ensure_ascii=False, separators=(",", ":"))},
+    ]
+
+
 def model_config() -> dict[str, str]:
     base_url = os.getenv("LLM_BASE_URL", "").strip()
     model = os.getenv("LLM_MODEL", "").strip()

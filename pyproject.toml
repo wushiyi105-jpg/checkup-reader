@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "checkup_reader"
-version = "0.2.0"
+version = "0.4.0"
 description = "体检解读：按参考区间判读异常、白话解释并生成可编辑的就诊问题单"
 readme = "README.md"
 requires-python = ">=3.10"

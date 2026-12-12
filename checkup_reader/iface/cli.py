@@ -24,8 +24,10 @@ from checkup_reader.domain.engine import (
     load_case,
     load_review_bundle,
     review_case,
+    run_agent_review,
 )
 from checkup_reader.domain.model import model_status
+from checkup_reader.domain.plan import PlanError, PlanStepLimitError
 from checkup_reader.domain.store import ReviewStore
 
 app = typer.Typer(help="体检解读：把报告里的异常项讲成白话，并生成能拿去问医生的问题单")
@@ -84,6 +86,39 @@ def review(
     run = bundle["model_run"]
     console.print(f"[green]已写出问题单草稿：{out}[/green]")
     console.print(f"模型 {run['model']}，耗时 {run['elapsed_ms']} ms，状态 {run['status']}")
+
+
+@app.command()
+def agent(
+    input_path: Annotated[Path, typer.Option("--input", "-i", exists=True, dir_okay=False)],
+    out: Annotated[Path, typer.Option("--out", "-o", dir_okay=False)],
+) -> None:
+    """运行时模型先查只读工具，再写解读与问题单草稿。"""
+    try:
+        case = load_case(input_path)
+    except (CaseValidationError, OSError) as exc:
+        console.print(f"[red]输入无效：{exc}[/red]")
+        raise typer.Exit(2) from exc
+    try:
+        bundle = run_agent_review(case)
+    except ModelConfigError as exc:
+        console.print(f"[red]未配置模型，未产出解读：{exc}[/red]")
+        raise typer.Exit(3) from exc
+    except ModelCallError as exc:
+        console.print(f"[red]模型调用失败：{exc}[/red]")
+        raise typer.Exit(4) from exc
+    except PlanStepLimitError as exc:
+        console.print(f"[red]规划超过步数上限：{exc}[/red]")
+        raise typer.Exit(5) from exc
+    except (PlanError, ModelOutputError) as exc:
+        console.print(f"[red]规划或输出门禁失败：{exc}[/red]")
+        raise typer.Exit(5) from exc
+    _write(out, export_json(bundle))
+    summary = bundle["plan"]["summary"]
+    console.print(
+        f"[green]已写出问题单草稿：{out}[/green] 步数 {summary['step_count']}，"
+        f"工具调用 {summary['tool_calls']}，状态 {bundle['status']}"
+    )
 
 
 @app.command()

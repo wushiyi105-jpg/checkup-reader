@@ -27,10 +27,22 @@ from checkup_reader.domain.model import (
     ModelCallError,
     ModelConfigError,
     ModelOutputError,
+    chat_json,
+    model_config,
+    planner_messages,
     validate_model_output,
+)
+from checkup_reader.domain.plan import (
+    PlanError,
+    PlanStepLimitError,
+    explain_trace,
+    plan_summary,
+    run_plan,
+    validate_plan,
 )
 from checkup_reader.domain.render import render_markdown
 from checkup_reader.domain.store import ReviewStore
+from checkup_reader.domain.tools import TOOL_STEP_LIMIT, TOOL_VERSION, ToolRegistry
 
 __all__ = [
     "ARTIFACT_KIND",
@@ -40,6 +52,8 @@ __all__ = [
     "ModelCallError",
     "ModelConfigError",
     "ModelOutputError",
+    "PlanError",
+    "PlanStepLimitError",
     "apply_question_edits",
     "build_draft",
     "canonical_digest",
@@ -50,6 +64,7 @@ __all__ = [
     "load_review_bundle",
     "make_review_bundle",
     "review_case",
+    "run_agent_review",
 ]
 
 
@@ -95,6 +110,93 @@ def review_case(case: dict[str, Any], *, runner=None) -> dict[str, Any]:
     draft = build_facts_draft(case)
     review, model_run = (runner or model_module.run_model)(draft)
     return make_review_bundle(case, review, model_run)
+
+
+def run_agent_review(case: dict[str, Any], decide: Any = None) -> dict[str, Any]:
+    """Runtime model must query read-only tools before writing the reading and questions."""
+    draft = build_facts_draft(case)
+    config = model_config()
+    if decide is None:
+
+        def decide(state: dict[str, Any], trace: list[dict[str, Any]]) -> dict[str, Any]:
+            return chat_json(planner_messages(draft, state), config=config)
+
+    review, trace = run_plan(draft, case, decide)
+    summary = plan_summary(trace)
+    summary["output_sha256"] = sha256_value(review)
+    capabilities = {
+        "judgement": {
+            "where": (
+                "plain_language 覆盖每个异常项、分档等于基线；"
+                "combination_notes 只解释已命中组合"
+            ),
+            "evidence": "abnormal_items + patterns + critical_candidate_ids",
+        },
+        "explanation": {
+            "where": "explanation 逐步说明查了哪个工具、看到什么、为何如此解读",
+            "step_count": len(trace),
+        },
+        "generation": {
+            "where": "summary + plain_language + combination_notes + questions 中文成文",
+            "points": len(review["questions"]),
+            "departments": sorted(
+                {question["ask_department"] for question in review["questions"]}
+            ),
+        },
+        "planning": {
+            "where": "run_plan 的 tool-or-final 协议",
+            "tool_version": TOOL_VERSION,
+            "step_limit": TOOL_STEP_LIMIT,
+            "tool_calls": summary["tool_calls"],
+        },
+    }
+    probe_state = {"step": 1, "tools": ToolRegistry(draft, case).describe(), "trace": []}
+    run_id = str(uuid.uuid4())
+    model_run = {
+        "run_id": run_id,
+        "provider": "openai-compatible",
+        "model": config["model"],
+        "host": request_host(config),
+        "temperature": 0,
+        "response_format": "json_object",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "request_sha256": sha256_value(planner_messages(draft, probe_state)),
+        "output_sha256": summary["output_sha256"],
+        "status": "validated",
+        "decisions": len(trace),
+    }
+    return {
+        "bundle_version": "0.3",
+        "stage": "agent",
+        "status": "review_ready",
+        "case": copy.deepcopy(case),
+        "draft": draft,
+        "review": review,
+        "explanation": explain_trace(trace),
+        "plan": {"trace": trace, "summary": summary},
+        "capabilities": capabilities,
+        "model_run": model_run,
+        "input_sha256": draft["input_sha256"],
+        "hard_facts_sha256": draft["hard_facts_sha256"],
+        "model_output_sha256": summary["output_sha256"],
+        "edited": False,
+        "notice": (
+            "这是待确认的异常解读与就诊问题单草稿；问题文本可按自己的说法修改，"
+            "修改后仍要通过问句、长度、数字与措辞校验才能确认保存。"
+        ),
+    }
+
+
+def request_host(config: dict[str, str]) -> str:
+    from urllib.parse import urlparse
+
+    endpoint = _endpoint(config["base_url"])
+    return urlparse(endpoint).netloc
+
+
+def _endpoint(base_url: str) -> str:
+    base = base_url.rstrip("/")
+    return base if base.endswith("/chat/completions") else f"{base}/chat/completions"
 
 
 def load_review_bundle(path: Path) -> dict[str, Any]:
@@ -193,6 +295,21 @@ def confirm_bundle(
     if run["output_sha256"] != model_sha:
         raise ConfirmError("model_run.output_sha256 与模型解读内容不一致")
 
+    plan_doc = None
+    if bundle.get("stage") == "agent" or "plan" in bundle:
+        plan_doc = bundle.get("plan")
+        if not isinstance(plan_doc, dict) or not isinstance(plan_doc.get("trace"), list):
+            raise ConfirmError("agent bundle must carry plan.trace")
+        try:
+            validate_plan(plan_doc["trace"], bundle["review"], rebuilt)
+        except (PlanError, ModelOutputError) as exc:
+            raise ConfirmError(f"plan validation failed: {exc}") from exc
+        summary = plan_doc.get("summary")
+        if not isinstance(summary, dict) or summary.get("output_sha256") != model_sha:
+            raise ConfirmError("plan summary output_sha256 does not match review")
+        if not isinstance(bundle.get("capabilities"), dict) or not bundle["capabilities"]:
+            raise ConfirmError("agent bundle must carry capabilities")
+
     edited_review, edit_log = apply_question_edits(review, question_edits)
     try:
         final_review = validate_model_output(edited_review, rebuilt)
@@ -234,6 +351,11 @@ def confirm_bundle(
             "不构成诊断，不替代医生面诊；参考区间以报告标注的来源版本为准。"
         ),
     }
+    if plan_doc is not None:
+        record["stage"] = "agent"
+        record["plan"] = plan_doc
+        record["capabilities"] = bundle["capabilities"]
+        record["explanation"] = str(bundle.get("explanation", ""))
     return (store or ReviewStore()).save(record)
 
 

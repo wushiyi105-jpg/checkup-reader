@@ -1,0 +1,31 @@
+{% set active = active|default('') %}<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · 体检解读</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="/">体检解读 <span>checkup-reader</span></a>
+    <nav class="nav" aria-label="主导航">
+      <a href="/app" class="{{ 'on' if active == 'app' }}">工作台</a>
+      <a href="/records" class="{{ 'on' if active == 'records' }}">问题单库</a>
+      <a href="/assistant" class="{{ 'on' if active == 'assistant' }}">模型对照</a>
+      <a href="/settings/ai" class="{{ 'on' if active == 'settings' }}">AI 设置</a>
+      <a href="/help" class="{{ 'on' if active == 'help' }}">帮助</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+{% block body %}{% endblock %}
+</main>
+<footer class="foot wrap">
+  <p>只按报告数值与给定参考区间做偏离描述、异常聚合与就诊问题整理，不构成诊断，不替代医生面诊。</p>
+  <p><span>v{{ version }}</span> · 合成样例不代表真实体检机构口径。</p>
+</footer>
+<script src="/static/app.js" defer></script>
+</body>
+</html>

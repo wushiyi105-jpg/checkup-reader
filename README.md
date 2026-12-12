@@ -6,12 +6,14 @@ C 端体检报告，面向非专业读者。把报告里的异常项讲成白话
 
 ## 当前阶段
 
-阶段 B：基础自检完成（v0.2.0）。
+阶段 C：自检完成（v0.4.0）。
 
 - 规则层先算：逐项判读、偏离幅度与分档、按类别聚类、组合线索命中、上下文档核对提示、无法判读项。
-- 运行时模型：用白话解释每个异常项、解释每组异常为什么要一起看、生成就诊问题单。
+- 运行时模型先查后写：每轮只做一个决定——查一个只读工具或给出 final；最多 5 步，final 前必须至少成功查过一次。
+- 四能力落位：判断（只解释已异常项与已命中组合，分档不低于基线）、解释（白话说明与组合理由）、生成（6–10 条就诊问题）、规划（tool-or-final 轨迹可回放）。
 - 用户可编辑：问题文本可以改成自己的说法，改写后仍要通过同一套校验才可保存。
-- 确认保存：重算硬事实 + 三段摘要校验 + SQLite 幂等；JSON / Markdown 导出。
+- 确认保存：重算硬事实 + 重跑规划校验 + 三段摘要校验 + SQLite 幂等；JSON / Markdown 导出。
+- BYOK：`/settings/ai` 配置地址、模型与 Key，Key 本机加密保存、只显示尾四位。
 
 ## 核心模型任务
 
@@ -56,11 +58,14 @@ pip install -e ".[dev]"
 # 1) 只算硬事实，不调用模型
 python -m checkup_reader intake --input examples/checkup-reader-case.json --out facts.json
 
-# 2) 配置运行时模型后出解读草稿
+# 2) 配置运行时模型后出解读草稿（一步式）
 export LLM_BASE_URL=https://your-endpoint/v1
 export LLM_MODEL=your-model
 export LLM_API_KEY=...
 python -m checkup_reader review --input examples/checkup-reader-case.json --out bundle.json
+
+# 2b) 先查后写（模型调用只读工具，带规划轨迹）
+python -m checkup_reader agent --input examples/checkup-reader-case.json --out bundle.json
 
 # 3) 确认（可顺带改写问题）
 python -m checkup_reader confirm --bundle bundle.json --edit "Q1=这项偏高需要隔多久再查一次？"
@@ -80,14 +85,24 @@ uvicorn checkup_reader.iface.web:app --reload
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| GET | `/` | 三步工作台：报告与硬事实 → 白话解读与问题单 → 确认与导出 |
+| GET | `/` | 落地：定位、四能力、落位表 |
+| GET | `/app` | 工作台：KPI、报告输入、判读概况、候选、运行模型、确认 |
+| GET | `/records` | 问题单库 |
+| GET | `/records/{id}` | 详情：白话、组合说明、问题、来源、规划轨迹、三段 SHA |
+| GET | `/assistant` | 模型对照：规则判读 vs 规划轨迹与结论 |
+| GET | `/settings/ai` | BYOK 设置 |
+| GET | `/help` | 使用法与门禁 |
 | GET | `/api/sample` | 合成样例 |
 | GET | `/api/model-status` | 是否已配置模型（不返回密钥） |
+| GET | `/api/stats` | 问题单统计 |
 | POST | `/api/intake` | 只算硬事实，返回 `facts_ready` 草稿 |
-| POST | `/api/review` | 调模型，返回 `review_ready` 草稿；503 未配置 / 502 接口失败 / 422 输出不合格 |
-| POST | `/api/confirm` | 提交 `{bundle, question_edits}`，保存并返回确认记录 |
+| POST | `/api/agent` | 先查后写，返回 `review_ready` 草稿与 `plan` 轨迹 |
+| POST | `/api/review` | 旧一步式模型路径（兼容保留） |
+| POST | `/api/confirm` | 提交 `{bundle, question_edits}`，重跑规划与三段 SHA 校验 |
 | GET | `/api/reviews/{id}` | 回读确认记录 |
 | GET | `/api/reviews/{id}/export.json` / `.md` | 导出 |
+| GET/POST | `/api/settings` | 读取/保存 BYOK 设置 |
+| POST | `/api/settings/probe` `/api/settings/clear` | 探测、清除 Key |
 | GET | `/healthz` | 健康检查 |
 
 ## 输入结构
@@ -109,13 +124,17 @@ sources[]: name, version, effective_from
 ```text
 checkup_reader/
   domain/analysis.py   参考区间判读、分档、聚类、组合线索、候选与证据
-  domain/model.py      运行时模型调用与输出门禁
-  domain/engine.py     草稿、模型解读、用户编辑、确认、导出
+  domain/tools.py      7 个只读工具与观测 SHA
+  domain/plan.py       tool-or-final 规划循环与确认重校验
+  domain/ai_settings.py BYOK 设置（本机加密存储）
+  domain/model.py      运行时模型调用、规划提示与输出门禁
+  domain/engine.py     草稿、先查后写、用户编辑、确认、导出
   domain/render.py     Markdown 问题单
   domain/store.py      SQLite 幂等存储
-  iface/cli.py         Typer CLI（intake/review/confirm/show/export/doctor）
-  iface/web.py         FastAPI
-  templates/index.html 三步工作台
+  iface/cli.py         Typer CLI（intake/review/agent/confirm/show/export/doctor）
+  iface/web.py         FastAPI 七页
+  templates/           landing/app_home/records/record_detail/assistant/settings_ai/help
+  static/              app.css / app.js / settings.js
 examples/              合成输入
 tests/                 契约、门禁、端到端
 docs/                  商用标准、AI 能力边界、构建状态

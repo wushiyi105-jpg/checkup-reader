@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="head">
+  <div>
+    <p class="eyebrow">工作台</p>
+    <h1>体检报告解读</h1>
+    <p class="muted">载入合成报告，看规则判读与异常组合，再让运行时模型先查后写。</p>
+  </div>
+  <a class="btn" href="/records">已确认 {{ record_count }} 份</a>
+</section>
+
+<section class="grid kpi">
+  <article class="card"><p class="k">项目 / 异常</p><p class="v" id="kpi-items">—</p></article>
+  <article class="card"><p class="k">可判读 / 无法判读</p><p class="v" id="kpi-readable">—</p></article>
+  <article class="card"><p class="k">命中组合</p><p class="v" id="kpi-patterns">—</p></article>
+  <article class="card"><p class="k">模型状态</p><p class="v" id="kpi-model">—</p></article>
+</section>
+
+<section class="panel">
+  <div class="row">
+    <h2>报告输入</h2>
+    <div class="actions">
+      <button class="btn" id="load-sample" type="button">载入样例</button>
+      <button class="btn primary" id="run-agent" type="button">运行模型（先查后写）</button>
+    </div>
+  </div>
+  <label class="field">体检报告 JSON
+    <textarea id="case-json" rows="12" spellcheck="false" placeholder="粘贴已去标识的体检报告 JSON"></textarea>
+  </label>
+  <div id="status" class="status" role="status">等待载入。</div>
+</section>
+
+<section class="panel">
+  <h2>规则判读概况</h2>
+  <table class="stack" id="facts"><thead><tr><th>指标</th><th>数值</th></tr></thead><tbody></tbody></table>
+</section>
+
+<section class="panel">
+  <h2>候选与重点标记</h2>
+  <table class="stack" id="candidates"><thead><tr><th>候选</th><th>分档</th><th>重点</th></tr></thead><tbody></tbody></table>
+</section>
+
+<section class="panel" id="bundle-panel" hidden>
+  <h2>候选解读与问题单</h2>
+  <div id="plan-box"></div>
+  <pre id="bundle-json" class="code"></pre>
+  <div class="actions">
+    <button class="btn primary" id="confirm" type="button">确认并保存</button>
+    <a class="btn" id="download-json" href="#" hidden>下载 JSON</a>
+    <a class="btn" id="download-md" href="#" hidden>下载 Markdown</a>
+  </div>
+</section>
+{% endblock %}

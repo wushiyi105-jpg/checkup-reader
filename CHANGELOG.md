@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 - 2026-12-12
+
+- 新增只读工具层 `domain/tools.py`：`case_profile`/`patient_profile`/`item_detail`/`pattern_detail`/`candidate_detail`/`evidence_lookup`/`source_lookup`，每次观测返回 `observation` 与 `observation_sha256`，未知工具、缺参、多参、非字符串参数拒绝。
+- 新增规划层 `domain/plan.py`：tool-or-final 协议，最多 5 步，final 前必须至少一次成功工具；确认时 `validate_plan` 重校验 trace 末步、观测 SHA、步数与输出门禁。
+- 新增 `run_agent_review`：四能力落位（判断/解释/生成/规划），返回 `stage=agent`、`plan` 轨迹、`capabilities` 与中文 `explanation`。
+- 新增 BYOK `domain/ai_settings.py`：`CHECKUP_READER_DB` 隔离库、Key 本机加密保存、尾四位展示、探测与清除；环境变量仍可覆盖。
+- 界面扩为 7 页：落地、工作台、问题单库、详情、模型对照、AI 设置、帮助；新增 `static/app.css|app.js|settings.js`；旧 `index.html` 与 `/api/review` 兼容保留。
+- 新增 `/api/agent`、`/api/intake`、`/api/stats`、`/api/settings` GET/POST/probe/clear 与导出端点。
+- CLI 新增 `agent` 命令；`store.list()` 支持问题单库。
+- 版本 0.4.0；README、CHANGELOG、AI_CAPABILITIES、BUILD_STATUS、PAGES、SELF_CHECK 更新。
+
 ## 0.2.0 - 2026-12-10
 
 - 规则层：逐项参考区间判读、偏离幅度与三档分级、区间内近边界标记、按类别聚类、6 条组合线索、上下文核对提示、无法判读原因。

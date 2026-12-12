@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="hero">
+  <p class="eyebrow">异常解读与就诊问题单</p>
+  <h1>先按参考区间算偏离，再组织能直接问医生的问题</h1>
+  <p class="lead">规则层先判读每项高低、偏离幅度与分档，聚合同类异常，命中组合线索与上下文核对提示，
+  形成不可被模型改写的硬事实与候选；运行时模型必须先用只读工具查项目、组合、候选与证据，
+  再用白话解释每个异常项、说明组合为何要一起看、生成 6–10 条可编辑的就诊问题，
+  经覆盖、分档、数字、措辞与问句门禁后由受检者确认保存。
+  新入口是 <code>/api/agent</code>；旧的一步式接口 <code>/api/review</code> 仍保留，用于前后对照。</p>
+  <div class="actions">
+    <a class="btn primary" href="/app">打开工作台</a>
+    <a class="btn" href="/assistant">看模型对照</a>
+  </div>
+</section>
+
+<section class="grid four">
+  <article class="card"><h2>判断</h2><p>只解释已判为异常的项与已命中组合，分档不得低于程序基线。</p></article>
+  <article class="card"><h2>解释</h2><p>轨迹逐步记录查了哪个工具、看到什么、为什么这样解读。</p></article>
+  <article class="card"><h2>生成</h2><p>白话解读、组合说明与问诊问题中文成文，问句必须能直接说出口。</p></article>
+  <article class="card"><h2>规划</h2><p>tool-or-final 协议，最多 5 步；final 前必须至少成功查一次工具。</p></article>
+</section>
+
+<section class="panel">
+  <h2>落位表</h2>
+  <table class="stack">
+    <thead><tr><th>环节</th><th>谁做</th><th>产物</th></tr></thead>
+    <tbody>
+      <tr><td data-label="环节">判读</td><td data-label="谁做">规则层</td><td data-label="产物">高低、偏离幅度、分档、聚类、组合</td></tr>
+      <tr><td data-label="环节">查证据</td><td data-label="谁做">运行时模型调只读工具</td><td data-label="产物">有 SHA 的观测记录</td></tr>
+      <tr><td data-label="环节">写解读</td><td data-label="谁做">运行时模型</td><td data-label="产物">白话解读 + 组合说明 + 问题单</td></tr>
+      <tr><td data-label="环节">确认保存</td><td data-label="谁做">受检者</td><td data-label="产物">可编辑问题单 + JSON/Markdown</td></tr>
+    </tbody>
+  </table>
+</section>
+{% endblock %}
