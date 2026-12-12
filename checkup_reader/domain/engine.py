@@ -309,6 +309,16 @@ def confirm_bundle(
             raise ConfirmError("plan summary output_sha256 does not match review")
         if not isinstance(bundle.get("capabilities"), dict) or not bundle["capabilities"]:
             raise ConfirmError("agent bundle must carry capabilities")
+        registry = ToolRegistry(rebuilt, case)
+        for step in plan_doc["trace"]:
+            if not isinstance(step, dict) or step.get("action") != "tool" or not step.get("ok"):
+                continue
+            try:
+                replayed = registry.call(step["tool"], step["args"])
+            except Exception as exc:  # noqa: BLE001
+                raise ConfirmError(f"plan tool replay failed: {exc}") from exc
+            if replayed["observation_sha256"] != step.get("observation_sha256"):
+                raise ConfirmError("plan observation_sha256 does not match replayed tool result")
 
     edited_review, edit_log = apply_question_edits(review, question_edits)
     try:
